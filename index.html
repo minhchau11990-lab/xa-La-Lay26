@@ -1020,14 +1020,15 @@
         }
       }
 
-      if (!fullName && text.trim()) {
-        const labelRegex =
-          /(?:Cấp\s*cho|Họ\s*và\s*tên|Họ\s*tên|Ông\s*\/\s*Bà|Ông|Bà|Học\s*viên|Chúc\s*mừng)[:\s\n]+([^\n]{4,50})/i;
-        const m = text.match(labelRegex);
-        if (m && m[1]) {
-          const candidate = m[1].split(/[•|·\-–,]/)[0].trim();
-          if (candidate.length >= 4 && !NON_NAME_KEYWORDS.some((k) => normalizeStr(candidate).includes(k))) {
-            fullName = formatDisplayName(candidate);
+      // Dự phòng: tên nằm ngay phía trên dòng "Số căn cước"
+      if (!fullName) {
+        const lines = text.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
+        const at = lines.findIndex((l) => /can c[uv][o0]c|\d{8}\s*\*{3,}/.test(normalizeStr(l)));
+        for (let i = at - 1; i >= 0 && i >= at - 3 && !fullName; i--) {
+          const words = lines[i].replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
+          const c = words.join(" ");
+          if (words.length >= 2 && words.length <= 7 && !/dong chi|chung nhan|quoc gia|binh dan/.test(normalizeStr(c))) {
+            fullName = formatDisplayName(c);
           }
         }
       }
