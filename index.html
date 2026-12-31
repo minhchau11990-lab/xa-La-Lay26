@@ -569,6 +569,19 @@
       display: inline-block;
       margin-top: 3px;
     }
+
+    body { background: linear-gradient(#e8f3fb,#f6f4ea) fixed; }
+    body::after { content:""; position:fixed; left:0; right:0; bottom:0; height:240px; z-index:-1; pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%239cc3b0' opacity='.45' d='M0 130L160 60L300 125L470 35L640 130L820 55L980 120L1100 70L1200 105V220H0Z'/%3E%3Cpath fill='%234f8f76' opacity='.4' d='M0 180L190 110L380 175L590 100L780 170L990 115L1200 165V220H0Z'/%3E%3Cpath fill='%231f6650' opacity='.35' d='M0 205Q200 160 420 200T820 190T1200 200V220H0Z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat; }
+    .page-header { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='xMaxYMax slice'%3E%3Ccircle cx='1010' cy='80' r='42' fill='%23ffd45a'/%3E%3Cg fill='none' stroke='%23ffd45a' opacity='.45'%3E%3Ccircle cx='1010' cy='80' r='60'/%3E%3Ccircle cx='1010' cy='80' r='78' stroke-dasharray='4 9'/%3E%3Ccircle cx='1010' cy='80' r='98'/%3E%3C/g%3E%3Cpath fill='%232f7d62' d='M0 170L200 110L360 165L560 80L760 160L930 105L1070 165L1200 115V200H0Z'/%3E%3Cpath fill='%2317503f' d='M0 190Q250 140 520 185T1200 170V200H0Z'/%3E%3C/svg%3E") right bottom/cover, linear-gradient(120deg,#8f1d1d,#c0392b); color:#fff; min-height:190px; border:0; align-items:flex-start; }
+    .page-header .subtitle { color:#fff; }
+    .user-chip { font-size:13px; font-weight:700; background:#fff; color:var(--text); padding:8px 12px; border-radius:8px; }
+    .header-actions { flex-wrap:wrap; }
+    body.member .admin-only { display:none !important; }
+    .overlay { position:fixed; inset:0; z-index:50; background:rgba(15,40,35,.75); display:flex; align-items:center; justify-content:center; padding:16px; }
+    .panel { background:#fff; border-radius:14px; padding:22px; width:min(420px,100%); max-height:92vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+    .panel.wide { width:min(900px,100%); }
+    .panel input, .panel select { padding:10px; border:1px solid var(--border); border-radius:8px; font-size:14px; }
+    .panel img { max-width:100%; } .panel iframe { width:100%; height:70vh; border:0; }
   </style>
 </head>
 <body>
@@ -583,8 +596,10 @@
         </p>
       </div>
       <div class="header-actions">
-        <button type="button" id="btnExportCsv" class="btn btn-outline">Xuất báo cáo CSV (kèm Họ tên)</button>
-        <button type="button" id="btnResetDb" class="btn btn-danger-outline">Xóa toàn bộ dữ liệu</button>
+        <span id="userChip" class="user-chip"></span>
+        <button type="button" id="btnLogout" class="btn btn-outline">Đăng xuất</button>
+        <button type="button" id="btnExportCsv" class="btn btn-outline admin-only">Xuất báo cáo CSV (kèm Họ tên)</button>
+        <button type="button" id="btnResetDb" class="btn btn-danger-outline admin-only">Xóa toàn bộ dữ liệu</button>
       </div>
     </header>
 
@@ -693,7 +708,7 @@
       </div>
 
       <!-- Nạp danh sách đối chiếu + Nhập thủ công -->
-      <div class="sub-tools-row">
+      <div class="sub-tools-row admin-only">
         <div class="roster-box">
           <label for="rosterCsvInput" class="btn btn-red-soft">
             📂 Nạp danh sách cán bộ đối chiếu (CSV)
@@ -758,6 +773,21 @@
         </table>
       </div>
     </section>
+  </div>
+
+  <div id="loginBox" class="overlay">
+    <form id="loginForm" class="panel">
+      <h2>Đăng nhập</h2>
+      <select id="lRole"><option value="member">Thành viên gửi minh chứng</option><option value="admin">Admin</option></select>
+      <input id="lName" placeholder="Họ và tên đầy đủ (có dấu)" autocomplete="name" />
+      <select id="lBlock"></select>
+      <input id="lPin" type="password" placeholder="Mã PIN tự đặt (ít nhất 4 ký tự)" required minlength="4" />
+      <button class="btn btn-red" type="submit">Vào hệ thống</button>
+      <small>Thành viên đăng nhập lần đầu sẽ tạo mã PIN; lần sau dùng lại đúng mã đó.</small>
+    </form>
+  </div>
+  <div id="viewBox" class="overlay hidden">
+    <div class="panel wide"><button type="button" id="btnCloseView" class="btn btn-outline">Đóng</button><div id="viewBody"></div></div>
   </div>
 
   <!-- Nạp thư viện OCR & PDF ở cuối trang để KHÔNG BAO GIỜ chặn giao diện hay chặn thao tác chuột -->
@@ -825,12 +855,13 @@
     function initIndexedDB() {
       try {
         if (!window.indexedDB) return;
-        const req = indexedDB.open("LaLayHocTapDB", 1);
+        const req = indexedDB.open("LaLayHocTapDB", 2);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains("evidences")) {
             db.createObjectStore("evidences", { keyPath: "id" });
           }
+          if (!db.objectStoreNames.contains("files")) db.createObjectStore("files");
         };
         req.onsuccess = (e) => {
           idbInstance = e.target.result;
@@ -870,7 +901,7 @@
     function mapBlockFromText(raw) {
       const s = normalizeStr(raw);
       if (
-        s.includes("dang") ||
+        s.includes("khoi dang") || s.includes("co quan dang") || s.includes("dang uy") ||
         s.includes("ban xay dung") ||
         s.includes("uy ban kiem tra") ||
         s.includes("van phong dang uy") ||
@@ -900,7 +931,7 @@
     ];
 
     function isLikelyVietnamesePersonName(line) {
-      const cleaned = line.replace(/[^a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ\s]/g, " ").replace(/\s+/g, " ").trim();
+      const cleaned = line.normalize("NFC").replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim();
       const words = cleaned.split(" ").filter(Boolean);
       if (words.length < 2 || words.length > 5) return false;
       if (words.some((w) => w.length < 2 || w.length > 9)) return false;
@@ -915,7 +946,8 @@
 
     function formatDisplayName(rawName) {
       return rawName
-        .replace(/[^a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ\s]/g, " ")
+        .normalize("NFC")
+        .replace(/[^\p{L}\s]/gu, " ")
         .replace(/\s+/g, " ")
         .trim()
         .split(" ")
@@ -924,10 +956,12 @@
     }
 
     function extractNameFromFileName(fileName) {
+      // Tên tệp mặc định không phải là họ tên
+      if (/tai xuong|download|image|img|screenshot|anh chup|zalo|scan|photo|chung nhan|z\d{6,}/.test(normalizeStr(fileName))) return "";
       let base = fileName.replace(/\.[^/.]+$/, "");
       base = base
-        .replace(/(dang|ubnd|ubmttqvn|mttq|hdnd|dot\s*\d+[a-z]?|chung\s*nhan|giay\s*chung\s*nhan|bdhvs|img|image|screenshot|zalo|scan|photo)/gi, " ")
-        .replace(/\d+/g, " ")
+        .replace(/\b(dang|ubnd|ubmttqvn|mttq|hdnd|dot\s*\d+[a-z]?|chung\s*nhan|giay\s*chung\s*nhan|bdhvs|img|image|screenshot|zalo|scan|photo)\b/gi, " ")
+        .replace(/\b\d+\b/g, " ")
         .replace(/[_-]+/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -936,20 +970,19 @@
     }
 
     function parseCertificateFields(ocrText, fileName) {
-      const text = (ocrText || "").replace(//g, "
-");
-      const combined = text + "
-" + fileName;
+      const text = (ocrText || "").replace(/\r/g, "\n");
+      const combined = text + "\n" + fileName;
 
       const cccdMatch =
         combined.match(/(?:CCCD|Căn cước|CMND|Định danh)[^\d]{0,18}(\d{12})/i) ||
-        combined.match(/(\d{12})/);
-      const cccd = cccdMatch ? cccdMatch[1] : "";
+        combined.match(/\b(\d{12})\b/);
+      const masked = combined.match(/(?<!\d)\d{8}\*{4}/);
+      const cccd = cccdMatch ? cccdMatch[1] : masked ? masked[0] : "";
 
       const dateMatch =
         combined.match(/(?:Ngày\s*cấp|Cấp\s*ngày|Ngày)[:\s]*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i) ||
         combined.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/i) ||
-        combined.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]20\d{2})/);
+        combined.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]20\d{2})\b/);
       let issueDate = "";
       if (dateMatch) {
         issueDate = dateMatch[3]
@@ -967,11 +1000,29 @@
         }
       }
 
+      // Ưu tiên: tên đứng sau "Đồng chí" hoặc "Ông/Bà" (cùng dòng hoặc dòng kế tiếp)
+      if (!fullName) {
+        const lines = text.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
+        const label = /(?:[đd][ồo]ng\s*ch[íi]|[ôo]ng\s*[\/|\\]\s*b[àa])\s*[:.]?\s*(.*)$/iu;
+        for (let i = 0; i < lines.length && !fullName; i++) {
+          const m = lines[i].match(label);
+          if (!m) continue;
+          for (const c of [m[1], lines[i + 1], lines[i + 2]]) {
+            const name = (c || "").replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean);
+            // bỏ ký tự rác 1 chữ cái ở hai đầu dòng do OCR
+            while (name.length && name[0].length < 2) name.shift();
+            while (name.length && name[name.length - 1].length < 2) name.pop();
+            if (name.length >= 2 && name.length <= 7) {
+              fullName = formatDisplayName(name.join(" "));
+              break;
+            }
+          }
+        }
+      }
+
       if (!fullName && text.trim()) {
         const labelRegex =
-          /(?:Cấp\s*cho|Họ\s*và\s*tên|Họ\s*tên|Ông\s*\/\s*Bà|Ông|Bà|Học\s*viên|Chúc\s*mừng)[:\s
-]+([^
-]{4,50})/i;
+          /(?:Cấp\s*cho|Họ\s*và\s*tên|Họ\s*tên|Ông\s*\/\s*Bà|Ông|Bà|Học\s*viên|Chúc\s*mừng)[:\s\n]+([^\n]{4,50})/i;
         const m = text.match(labelRegex);
         if (m && m[1]) {
           const candidate = m[1].split(/[•|·\-–,]/)[0].trim();
@@ -983,8 +1034,7 @@
 
       if (!fullName && text.trim()) {
         const lines = text
-          .split("
-")
+          .split("\n")
           .map((l) => l.trim())
           .filter((l) => l.length >= 4 && l.length <= 45);
 
@@ -1076,9 +1126,7 @@
       }
       const extractedChunks = [];
       if ("DecompressionStream" in window) {
-        const streamRegex = /stream[
-]+([\s\S]*?)[
-]+endstream/g;
+        const streamRegex = /stream[\r\n]+([\s\S]*?)[\r\n]+endstream/g;
         let match;
         while ((match = streamRegex.exec(rawLatin)) !== null) {
           const streamStr = match[1];
@@ -1093,14 +1141,14 @@
             writer.close();
             const outBuf = await new Response(ds.readable).arrayBuffer();
             const decoded = new TextDecoder("utf-8", { fatal: false }).decode(outBuf);
-            const textOps = decoded.match(/\(([^()\]*(?:\.[^()\]*)*)\)\s*Tj/g);
+            const textOps = decoded.match(/\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj/g);
             if (textOps) {
               textOps.forEach((op) => extractedChunks.push(op.replace(/^\(|\)\s*Tj$/g, "")));
             }
           } catch (_) {}
         }
       }
-      const plainTj = rawLatin.match(/\(([^()\]{2,})\)\s*Tj/g);
+      const plainTj = rawLatin.match(/\(([^()\\]{2,})\)\s*Tj/g);
       if (plainTj) {
         plainTj.forEach((op) => extractedChunks.push(op.replace(/^\(|\)\s*Tj$/g, "")));
       }
@@ -1118,8 +1166,7 @@
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
-          combinedText += content.items.map((it) => it.str).join(" ") + "
-";
+          combinedText += content.items.map((it) => it.str).join(" ") + "\n";
         }
 
         const page1 = await pdf.getPage(1);
@@ -1133,8 +1180,7 @@
         if (combinedText.trim().length < 25 && window.Tesseract) {
           if (onProgress) onProgress("PDF dạng ảnh quét — đang chạy OCR nhận diện chữ tiếng Việt...");
           const ocrRes = await Tesseract.recognize(canvas, "vie+eng");
-          combinedText += "
-" + (ocrRes.data.text || "");
+          combinedText += "\n" + (ocrRes.data.text || "");
         }
         return { text: combinedText, thumbDataUrl };
       } else {
@@ -1168,8 +1214,7 @@
           const bitmap = await createImageBitmap(file);
           const detector = new TextDetector();
           const blocks = await detector.detect(bitmap);
-          ocrText = blocks.map((b) => b.rawValue).join("
-");
+          ocrText = blocks.map((b) => b.rawValue).join("\n");
         } catch (_) {}
       }
 
@@ -1178,7 +1223,8 @@
 
     async function handleUploadedFiles(fileList) {
       const files = Array.from(fileList || []);
-      if (!files.length) return;
+      if (!files.length || !user) return;
+      const sender = { ...user };
 
       const statusText = document.getElementById("fileStatusText");
       const progressBox = document.getElementById("ocrProgressBox");
@@ -1210,8 +1256,24 @@
         }
 
         const parsed = parseCertificateFields(extracted.text, file.name);
+        if (!extracted.text.trim()) {
+          alert("Chưa đọc được chữ trong tệp " + file.name + ".\nHãy tải index.html về máy, mở bằng Chrome/Edge (không dùng khung xem trước) và kiểm tra kết nối mạng.");
+        }
+
+        if (sender.role === "member") {
+          if (!parsed.fullName || !extracted.text.trim()) {
+            parsed.fullName = sender.name;
+            parsed.status = "pending";
+          } else if (nameKey(parsed.fullName) !== nameKey(sender.name)) {
+            parsed.status = "pending";
+          }
+          if (parsed.blockId === "unassigned") parsed.blockId = sender.block;
+          else if (parsed.blockId !== sender.block) parsed.status = "pending";
+        }
 
         evidenceDb.unshift({
+          senderName: sender.name,
+          ownerKey: sender.key,
           id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
           fileName: file.name,
           thumbUrl: extracted.thumbDataUrl || "",
@@ -1220,10 +1282,90 @@
         });
 
         saveDb();
+        if (idbInstance) fileStore("readwrite").put(file, evidenceDb[0].id);
         renderAll();
       }
 
       progressBox.classList.add("hidden");
+    }
+
+    // ===== PHÂN QUYỀN (chỉ kiểm soát trên giao diện, xem lưu ý khi triển khai) =====
+    const ADMIN_PASSWORD = "LaLay@2026"; // đổi mật khẩu admin tại đây
+    const ACCOUNT_KEY = "lalay_kh129_accounts";
+    let user = null;
+    try { user = JSON.parse(sessionStorage.getItem("lalay_user")); } catch (e) {}
+    const isAdmin = () => !!user && user.role === "admin";
+    const isOwner = (item) => !!user && !!item.ownerKey && item.ownerKey === user.key;
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const nameKey = (n) => (n || "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+
+    function fileStore(mode) { return idbInstance.transaction("files", mode).objectStore("files"); }
+
+    function viewDocument(item) {
+      const body = document.getElementById("viewBody");
+      const show = (blob) => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          body.innerHTML = blob.type === "application/pdf" ? `<iframe src="${url}"></iframe>` : `<img src="${url}" alt="Minh chứng">`;
+        } else {
+          body.innerHTML = item.thumbUrl ? `<img src="${esc(item.thumbUrl)}" alt="Ảnh thu nhỏ">` : "<p>Không còn lưu tệp gốc của minh chứng này.</p>";
+        }
+        document.getElementById("viewBox").classList.remove("hidden");
+      };
+      if (!idbInstance) return show();
+      const req = fileStore("readonly").get(item.id);
+      req.onsuccess = () => show(req.result);
+      req.onerror = () => show();
+    }
+
+    function applyUser() {
+      document.getElementById("loginBox").classList.toggle("hidden", !!user);
+      document.body.classList.toggle("member", !isAdmin());
+      document.getElementById("userChip").textContent = !user ? "" : isAdmin() ? "Admin" : user.name;
+      renderAll();
+    }
+
+    function setupAuth() {
+      const $ = (id) => document.getElementById(id);
+      $("lBlock").innerHTML = BLOCKS.map((b) => `<option value="${b.id}">${b.name}</option>`).join("");
+      $("lRole").addEventListener("change", () => {
+        const admin = $("lRole").value === "admin";
+        $("lName").classList.toggle("hidden", admin);
+        $("lBlock").classList.toggle("hidden", admin);
+        $("lPin").placeholder = admin ? "Mật khẩu Admin" : "Mã PIN tự đặt (ít nhất 4 ký tự)";
+      });
+      $("loginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pin = $("lPin").value;
+        if ($("lRole").value === "admin") {
+          if (pin !== ADMIN_PASSWORD) return alert("Sai mật khẩu Admin.");
+          user = { role: "admin", name: "Admin", key: "admin" };
+        } else {
+          const name = $("lName").value.trim().replace(/\s+/g, " ");
+          if (name.split(" ").length < 2) return alert("Vui lòng nhập đầy đủ họ và tên.");
+          const block = $("lBlock").value;
+          const key = nameKey(name) + "|" + block;
+          let accounts = {};
+          try { accounts = JSON.parse(localStorage.getItem(ACCOUNT_KEY)) || {}; } catch (err) {}
+          if (accounts[key] && accounts[key] !== pin) return alert("Sai mã PIN.");
+          accounts[key] = pin;
+          try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts)); } catch (err) {}
+          user = { role: "member", name, block, key };
+        }
+        try { sessionStorage.setItem("lalay_user", JSON.stringify(user)); } catch (err) {}
+        e.target.reset();
+        $("lRole").dispatchEvent(new Event("change"));
+        applyUser();
+      });
+      $("btnLogout").addEventListener("click", () => {
+        user = null;
+        try { sessionStorage.removeItem("lalay_user"); } catch (err) {}
+        applyUser();
+      });
+      $("btnCloseView").addEventListener("click", () => {
+        $("viewBox").classList.add("hidden");
+        $("viewBody").innerHTML = "";
+      });
     }
 
     function renderAll() {
@@ -1304,7 +1446,7 @@
       tbody.innerHTML = evidenceDb
         .map((item, idx) => {
           const blockSelect = `
-            <select class="btn-xs" data-action="block" data-id="${item.id}">
+            <select class="btn-xs" ${isAdmin() ? "" : "disabled"} data-action="block" data-id="${item.id}">
               <option value="unassigned" ${item.blockId === "unassigned" ? "selected" : ""}>-- Chọn khối --</option>
               ${BLOCKS.map(
                 (b) => `<option value="${b.id}" ${item.blockId === b.id ? "selected" : ""}>${b.shortName} (${b.dot})</option>`
@@ -1319,8 +1461,10 @@
 
           const safeName = (item.fullName || "").replace(/"/g, "&quot;");
           const safeCode = (item.certCode && item.certCode !== "—" ? item.certCode : "").replace(/"/g, "&quot;");
+          const ro = isAdmin() ? "" : "disabled";
+          const canSee = isAdmin() || isOwner(item);
           const thumbHtml = item.thumbUrl
-            ? `<img src="${item.thumbUrl}" class="thumb-preview" alt="Minh chứng" data-action="view-ocr" data-id="${item.id}" title="Bấm xem văn bản OCR đã đọc được" />`
+            ? `<img src="${item.thumbUrl}" class="thumb-preview" alt="Minh chứng" data-action="view-doc" data-id="${item.id}" title="Xem tài liệu" />`
             : `<span style="font-size:20px;">📄</span>`;
 
           return `
@@ -1330,15 +1474,15 @@
               <td>
                 <input
                   type="text"
-                  class="inline-edit-input"
+                  ${ro} class="inline-edit-input"
                   data-action="name"
                   data-id="${item.id}"
                   value="${safeName}"
                   placeholder="Nhập họ tên cán bộ..."
                 />
-                <small style="color:#64748b; display:block; margin-top:3px;">Tệp: ${item.fileName}</small>
+                <small style="color:#64748b; display:block; margin-top:3px;">Tệp: ${esc(item.fileName)}<br>Người gửi: <strong>${esc(item.senderName || "Không rõ")}</strong>${item.senderName && item.ownerKey !== "admin" && nameKey(item.senderName) !== nameKey(item.fullName) ? " (khác tên trên minh chứng)" : ""}</small>
                 ${
-                  item.rawOcrText
+                  item.rawOcrText && canSee
                     ? `<span class="ocr-raw-toggle" data-action="view-ocr" data-id="${item.id}">Xem chữ đã quét trên ảnh</span>`
                     : ""
                 }
@@ -1349,24 +1493,25 @@
                   <span>Mã CN:</span>
                   <input
                     type="text"
-                    class="inline-code-input"
+                    ${ro} class="inline-code-input"
                     data-action="code"
                     data-id="${item.id}"
                     value="${safeCode}"
                     placeholder="Tự nhập mã CN..."
                   />
                 </div>
-                <small style="color:#64748b;">Ngày cấp: ${item.issueDate} · Số căn cước: ${item.cccd}</small>
+                <small style="color:#64748b;">Ngày cấp: ${esc(item.issueDate)} · Số căn cước: ${canSee ? esc(item.cccd) : "•••"}</small>
               </td>
               <td>${statusBadge}</td>
               <td>
                 <div class="action-btns">
                   ${
-                    item.status !== "approved"
+                    isAdmin() && item.status !== "approved"
                       ? `<button type="button" class="btn-xs btn-xs-approve" data-action="approve" data-id="${item.id}">Duyệt</button>`
                       : ""
                   }
-                  <button type="button" class="btn-xs btn-xs-del" data-action="delete" data-id="${item.id}">Xóa</button>
+                  <button type="button" class="btn-xs" data-action="view-doc" data-id="${item.id}">Xem</button>
+                  ${isAdmin() || isOwner(item) ? `<button type="button" class="btn-xs btn-xs-del" data-action="delete" data-id="${item.id}">Xóa</button>` : ""}
                 </div>
               </td>
             </tr>
@@ -1382,7 +1527,11 @@
       const action = target.getAttribute("data-action");
       const id = target.getAttribute("data-id");
       const item = evidenceDb.find((x) => x.id === id);
-      if (!item) return;
+      if (!item || !user) return;
+      if (action === "view-doc") return viewDocument(item);
+      if (action === "approve" && !isAdmin()) return;
+      if (action === "delete" && !(isAdmin() || isOwner(item))) return;
+      if (action === "view-ocr" && !(isAdmin() || isOwner(item))) return;
 
       if (action === "approve") {
         if (item.blockId === "unassigned") {
@@ -1393,13 +1542,13 @@
         saveDb();
         renderAll();
       } else if (action === "delete") {
+        if (!confirm("Xóa minh chứng này?")) return;
+        if (idbInstance) fileStore("readwrite").delete(id);
         evidenceDb = evidenceDb.filter((x) => x.id !== id);
         saveDb();
         renderAll();
       } else if (action === "view-ocr") {
-        alert("Nội dung chữ hệ thống đọc được từ giấy chứng nhận:
-
-" + (item.rawOcrText || "(Không có văn bản OCR)"));
+        alert("Nội dung chữ hệ thống đọc được từ giấy chứng nhận:\n\n" + (item.rawOcrText || "(Không có văn bản OCR)"));
       }
     });
 
@@ -1408,7 +1557,7 @@
       const action = target.getAttribute("data-action");
       const id = target.getAttribute("data-id");
       const item = evidenceDb.find((x) => x.id === id);
-      if (!item) return;
+      if (!item || !isAdmin()) return;
 
       if (action === "block") {
         item.blockId = target.value;
@@ -1484,10 +1633,9 @@
 
     document.getElementById("rosterCsvInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
-      if (!file) return;
+      if (!file || !isAdmin()) return;
       const text = await file.text();
-      const lines = text.split(/?
-/).filter((l) => l.trim());
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
       const parsedRoster = [];
       for (let i = 1; i < lines.length; i++) {
         const [ho_ten, khoi] = lines[i].split(",").map((s) => (s || "").trim());
@@ -1506,6 +1654,7 @@
 
     document.getElementById("manualForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!isAdmin()) return;
       const fullName = document.getElementById("mFullName").value.trim();
       const blockId = document.getElementById("mBlock").value;
       const certCode = document.getElementById("mCertCode").value.trim();
@@ -1515,6 +1664,8 @@
       evidenceDb.unshift({
         id: Date.now() + "_manual",
         fileName: "Nhập thủ công",
+        senderName: "Admin",
+        ownerKey: "admin",
         thumbUrl: "",
         fullName,
         blockId,
@@ -1531,6 +1682,7 @@
     });
 
     document.getElementById("btnExportCsv").addEventListener("click", () => {
+      if (!isAdmin()) return;
       const headers = [
         "STT,Họ và tên cán bộ,Khối công tác,Đợt học tập,Mã chứng nhận,Ngày cấp,Số căn cước (CCCD),Trạng thái phê duyệt,Tên tệp minh chứng"
       ];
@@ -1543,8 +1695,7 @@
         return `${idx + 1},"${nameEsc}","${b ? b.shortName : "Chưa phân khối"}","${b ? b.dot : ""}","${codeEsc}","${item.issueDate || ""}","${item.cccd || ""}","${st}","${fileEsc}"`;
       });
 
-      const blob = new Blob(["﻿" + headers.concat(rows).join("
-")], {
+      const blob = new Blob(["﻿" + headers.concat(rows).join("\n")], {
         type: "text/csv;charset=utf-8;"
       });
       const link = document.createElement("a");
@@ -1556,8 +1707,9 @@
     });
 
     document.getElementById("btnResetDb").addEventListener("click", () => {
-      if (confirm("Xóa toàn bộ minh chứng trong cơ sở dữ liệu và đưa tiến độ về 0/59?")) {
+      if (isAdmin() && confirm("Xóa toàn bộ minh chứng trong cơ sở dữ liệu và đưa tiến độ về 0/59?")) {
         evidenceDb = [];
+        if (idbInstance) fileStore("readwrite").clear();
         saveDb();
         document.getElementById("fileStatusText").textContent = "Không có tệp nào được chọn";
         renderAll();
@@ -1569,7 +1721,8 @@
       document.getElementById("rosterInfoText").textContent =
         `Đã nạp danh sách đối chiếu: ${rosterDb.length} cán bộ.`;
     }
-    renderAll();
+    setupAuth();
+    applyUser();
   </script>
 </body>
 </html>
