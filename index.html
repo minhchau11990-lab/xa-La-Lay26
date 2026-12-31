@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo dõi tiến độ học tập — Xã La Lay</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --success: #15803d;
+      --warning: #b45309;
+      --red-main: #dc2626;
+      --red-dark: #991b1b;
+      --red-soft: #fef2f2;
+      --red-border: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .page-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .badge-top {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      background: #fff;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .btn-danger-outline {
+      background: #fff;
+      border-color: #fecaca;
+      color: var(--red-main);
+    }
+    .btn-danger-outline:hover { background: var(--red-soft); }
+
+    .btn-red {
+      background: var(--red-main);
+      color: #fff;
+    }
+    .btn-red:hover { background: var(--red-dark); }
+
+    .btn-red-soft {
+      background: #fff;
+      border-color: var(--red-border);
+      color: var(--red-dark);
+      cursor: pointer;
+    }
+    .btn-red-soft:hover { background: #fee2e2; }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    .section-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .section-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+      margin-bottom: 14px;
+    }
+
+    .meta-pill {
+      font-size: 13px;
+      background: #f1f5f9;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 28px; font-weight: 800; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .kpi-success { background: #f0fdf4; border-color: #bbf7d0; }
+    .kpi-success .kpi-value { color: var(--success); }
+
+    .kpi-warning { background: #fffbeb; border-color: #fde68a; }
+    .kpi-warning .kpi-value { color: var(--warning); }
+
+    .kpi-primary { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi-primary .kpi-value { color: var(--primary); }
+
+    .kpi-pending { background: #fef2f2; border-color: #fecaca; }
+    .kpi-pending .kpi-value { color: var(--red-main); }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col-grid { grid-template-columns: 1fr; }
+    }
+
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .block-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fafafa;
+    }
+
+    .block-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .block-name { font-weight: 700; font-size: 15px; }
+    .block-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .block-stat-badge {
+      font-weight: 700;
+      font-size: 13px;
+      background: #e2e8f0;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .chart-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 175px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .chart-label { font-weight: 600; }
+    .chart-bar-bg {
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .chart-bar-val {
+      height: 100%;
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+    .chart-pct { font-weight: 700; text-align: right; color: var(--red-dark); }
+
+    /* KHU VỰC CẬP NHẬT MINH CHỨNG MÀU ĐỎ */
+    .evidence-red-card {
+      background: var(--red-soft);
+      border: 2px solid var(--red-main);
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.08);
+    }
+
+    .evidence-red-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .evidence-red-header h2 {
+      color: var(--red-dark);
+    }
+
+    .evidence-red-desc {
+      color: #7f1d1d;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .unit-badge {
+      background: var(--red-main);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* VÙNG KÉO THẢ & CHỌN TỆP */
+    .drop-zone-box {
+      display: block;
+      width: 100%;
+      border: 2px dashed var(--red-main);
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 26px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s ease;
+      position: relative;
+    }
+
+    .drop-zone-box:hover,
+    .drop-zone-box.drag-over {
+      background: #fee2e2;
+      border-color: var(--red-dark);
+    }
+
+    .drop-icon { font-size: 32px; margin-bottom: 6px; }
+    .drop-title { font-weight: 700; font-size: 15px; color: var(--red-dark); }
+    .drop-action {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 9px 18px;
+      background: var(--red-main);
+      color: #fff;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+    }
+    .drop-hint { font-size: 13px; color: #7f1d1d; margin-top: 10px; }
+
+    .direct-file-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .direct-file-bar label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--red-dark);
+    }
+
+    .direct-file-bar input[type="file"] {
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .ocr-progress {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      color: var(--red-dark);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid #fecaca;
+      border-top-color: var(--red-main);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .sub-tools-row {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .roster-box {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .roster-status {
+      font-size: 12px;
+      color: #7f1d1d;
+    }
+
+    .manual-details {
+      background: #fff;
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .manual-details summary {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--red-dark);
+      cursor: pointer;
+    }
+
+    .manual-form {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .manual-form input,
+    .manual-form select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .data-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .empty-row {
+      text-align: center !important;
+      color: var(--muted);
+      padding: 20px !important;
+    }
+
+    .queue-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .q-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .q-total { background: #f1f5f9; }
+    .q-ok { background: #dcfce7; color: var(--success); }
+    .q-wait { background: #fee2e2; color: var(--red-dark); }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-approved { background: #dcfce7; color: #166534; }
+    .status-pending { background: #fee2e2; color: #991b1b; }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .btn-xs-approve { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .btn-xs-del { color: var(--red-main); border-color: #fecaca; }
+
+    .inline-edit-input {
+      width: 100%;
+      min-width: 150px;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: #fff;
+    }
+    .inline-edit-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .inline-code-input {
+      width: 145px;
+      padding: 4px 7px;
+      border: 1px dashed #94a3b8;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #f8fafc;
+    }
+    .inline-code-input:focus {
+      outline: none;
+      border-style: solid;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .thumb-preview {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .ocr-raw-toggle {
+      font-size: 11px;
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: underline;
+      display: inline-block;
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="page-header">
+      <div>
+        <span class="badge-top">Bảng điều hành · Xã La Lay</span>
+        <h1>Theo dõi tiến độ học tập — Xã La Lay</h1>
+        <p class="subtitle">
+          Theo dõi thực hiện Kế hoạch số 129-KH/TU ngày 18/12/2026 của Tỉnh ủy Quảng Trị
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnExportCsv" class="btn btn-outline">Xuất báo cáo CSV (kèm Họ tên)</button>
+        <button type="button" id="btnResetDb" class="btn btn-danger-outline">Xóa toàn bộ dữ liệu</button>
+      </div>
+    </header>
+
+    <!-- TỔNG QUAN TOÀN ĐƠN VỊ -->
+    <section class="section-card">
+      <div class="section-title-row">
+        <h2>Tổng quan toàn đơn vị</h2>
+        <span class="meta-pill">Quy mô kế hoạch: <strong>59 cán bộ</strong> · <strong>04 khối</strong></span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <span class="kpi-label">Tổng cán bộ</span>
+          <strong class="kpi-value" id="statTotal">59</strong>
+          <span class="kpi-sub">Theo phân bổ kế hoạch</span>
+        </div>
+        <div class="kpi-box kpi-success">
+          <span class="kpi-label">Đã hoàn thành</span>
+          <strong class="kpi-value" id="statApproved">0</strong>
+          <span class="kpi-sub">Có minh chứng được duyệt</span>
+        </div>
+        <div class="kpi-box kpi-warning">
+          <span class="kpi-label">Chưa hoàn thành</span>
+          <strong class="kpi-value" id="statRemaining">59</strong>
+          <span class="kpi-sub">Cần tiếp tục theo dõi</span>
+        </div>
+        <div class="kpi-box kpi-primary">
+          <span class="kpi-label">Tỷ lệ hoàn thành</span>
+          <strong class="kpi-value" id="statPercent">0%</strong>
+          <span class="kpi-sub">Trên tổng 59 cán bộ</span>
+        </div>
+        <div class="kpi-box kpi-pending">
+          <span class="kpi-label">Chờ Admin duyệt</span>
+          <strong class="kpi-value" id="statPending">0</strong>
+          <span class="kpi-sub">Hàng đợi minh chứng</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIẾN ĐỘ & BIỂU ĐỒ SO SÁNH 04 KHỐI -->
+    <section class="two-col-grid">
+      <div class="section-card">
+        <h2>Tiến độ theo 04 khối</h2>
+        <p class="section-desc">Tỷ lệ = số cán bộ hoàn thành / chỉ tiêu khối × 100%.</p>
+        <div id="blockCardsList" class="block-list"></div>
+      </div>
+
+      <div class="section-card">
+        <h2>So sánh tiến độ (%) hoàn thành giữa 04 khối</h2>
+        <p class="section-desc">Số liệu thống kê tự động cập nhật từ dữ liệu nhập và phần minh chứng.</p>
+        <div id="comparisonChart" class="chart-container"></div>
+        <div class="table-wrap" style="margin-top: 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Khối / Đợt</th>
+                <th>Chỉ tiêu</th>
+                <th>Hoàn thành</th>
+                <th>Còn lại</th>
+                <th>Tỷ lệ (%)</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CẬP NHẬT MINH CHỨNG (MÀU ĐỎ) -->
+    <section class="section-card evidence-red-card">
+      <div class="evidence-red-header">
+        <div>
+          <h2>Cập nhật minh chứng: Tải nhanh minh chứng (Tự động nhận diện)</h2>
+          <p class="evidence-red-desc">
+            Kéo thả 1 hoặc nhiều ảnh (JPG/PNG) hoặc file PDF giấy chứng nhận “Bình dân học vụ số Quốc gia” — hệ thống tự động nhận diện Họ tên và Khối; Mã chứng nhận có thể tự nhập hoặc chỉnh sửa trực tiếp. Khớp danh sách khối sẽ tự động phê duyệt hoàn thành; không khớp sẽ chuyển Admin chung duyệt.
+          </p>
+        </div>
+        <span class="unit-badge">Toàn đơn vị</span>
+      </div>
+
+      <!-- Dùng label for="fileInput" để bấm chuột mở hộp thoại chọn tệp gốc ngay lập tức trên mọi trình duyệt -->
+      <label id="dropZone" for="fileInput" class="drop-zone-box" tabindex="0">
+        <div class="drop-icon">📄</div>
+        <p id="fileStatusText" class="drop-title">Không có tệp nào được chọn</p>
+        <span class="drop-action">Nhấn để chọn nhiều ảnh / PDF hoặc kéo thả vào đây</span>
+        <p class="drop-hint">
+          Hỗ trợ JPG, PNG, WEBP, PDF. Tự động nhận diện Họ tên &amp; Khối từ ảnh/PDF; Mã chứng nhận tự nhập trực tiếp.
+        </p>
+      </label>
+
+      <!-- Thanh chọn tệp trực tiếp hiển thị rõ ràng -->
+      <div class="direct-file-bar">
+        <label for="fileInput">📎 Chọn tệp từ máy tính (JPG, PNG, WEBP, PDF):</label>
+        <input
+          type="file"
+          id="fileInput"
+          multiple
+          accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+        />
+      </div>
+
+      <!-- Thanh trạng thái xử lý OCR -->
+      <div id="ocrProgressBox" class="ocr-progress hidden">
+        <span class="spinner"></span>
+        <span id="ocrProgressText">Đang quét hình ảnh nhận diện Họ tên tiếng Việt và Khối...</span>
+      </div>
+
+      <!-- Nạp danh sách đối chiếu + Nhập thủ công -->
+      <div class="sub-tools-row">
+        <div class="roster-box">
+          <label for="rosterCsvInput" class="btn btn-red-soft">
+            📂 Nạp danh sách cán bộ đối chiếu (CSV)
+          </label>
+          <input type="file" id="rosterCsvInput" accept=".csv" style="font-size: 12px;" />
+          <span id="rosterInfoText" class="roster-status">
+            Tự động nhận diện họ tên từ ảnh/PDF giấy chứng nhận hoặc đối chiếu qua danh sách CSV (cột <code>ho_ten, khoi</code>).
+          </span>
+        </div>
+
+        <details class="manual-details" open>
+          <summary>Hoặc nhập thủ công theo từng cán bộ (tùy chọn)</summary>
+          <form id="manualForm" class="manual-form">
+            <input type="text" id="mFullName" placeholder="Họ và tên cán bộ *" required />
+            <select id="mBlock" required>
+              <option value="dang">Khối cơ quan Đảng (Đợt 3)</option>
+              <option value="ubnd">Khối UBND (Đợt 4c)</option>
+              <option value="ubmttqvn">Khối UBMTTQVN (Đợt 2)</option>
+              <option value="hdnd">Khối HĐND (Đợt 1)</option>
+            </select>
+            <input type="text" id="mCertCode" placeholder="Mã chứng nhận (tự nhập)" />
+            <input type="text" id="mIssueDate" placeholder="Ngày cấp (VD: 31/12/2026)" />
+            <input type="text" id="mCccd" placeholder="Số căn cước (CCCD)" />
+            <button type="submit" class="btn btn-red">Lưu &amp; Duyệt minh chứng</button>
+          </form>
+        </details>
+      </div>
+    </section>
+
+    <!-- THỐNG KÊ HÀNG ĐỢI MINH CHỨNG -->
+    <section class="section-card">
+      <div class="section-title-row">
+        <div>
+          <h2>Thống kê hàng đợi minh chứng</h2>
+          <p class="section-desc">Tự động nhận diện Họ tên &amp; Khối từ ảnh/PDF; ô Mã chứng nhận cho phép tự nhập/sửa trực tiếp.</p>
+        </div>
+        <div class="queue-badges">
+          <span class="q-badge q-total">Tổng: <strong id="qTotalCount">0</strong> tệp</span>
+          <span class="q-badge q-ok">Đã duyệt: <strong id="qApprovedCount">0</strong></span>
+          <span class="q-badge q-wait">Chờ Admin duyệt: <strong id="qPendingCount">0</strong></span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Ảnh / Tệp</th>
+              <th>Họ tên cán bộ (Tự động nhận diện / Sửa)</th>
+              <th>Khối (Tự động nhận diện)</th>
+              <th>Mã chứng nhận (Tự nhập) · Ngày cấp · CCCD</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="evidenceTableBody">
+            <tr>
+              <td colspan="7" class="empty-row">Chưa có minh chứng trong cơ sở dữ liệu.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Nạp thư viện OCR & PDF ở cuối trang để KHÔNG BAO GIỜ chặn giao diện hay chặn thao tác chuột -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+  <script>
+    // Chặn hành vi mở tab xem ảnh mới khi kéo thả trên toàn trang
+    ["dragenter", "dragover", "dragleave", "drop"].forEach((evtName) => {
+      window.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
+      document.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+
+    // 1. CẤU HÌNH ĐÚNG 59 CÁN BỘ PHÂN BỔ THEO 04 KHỐI — XÃ LA LAY (KH 129-KH/TU)
+    const BLOCKS = [
+      {
+        id: "dang",
+        name: "Khối cơ quan Đảng (Đợt 3)",
+        shortName: "Khối cơ quan Đảng",
+        dot: "Đợt 3",
+        target: 17,
+        note: "Dữ liệu gồm: Ban Xây dựng Đảng, Ủy ban Kiểm tra, Văn phòng Đảng ủy."
+      },
+      {
+        id: "ubnd",
+        name: "Khối UBND (Đợt 4c)",
+        shortName: "Khối UBND",
+        dot: "Đợt 4c",
+        target: 28,
+        note: "Ủy ban nhân dân xã La Lay."
+      },
+      {
+        id: "ubmttqvn",
+        name: "Khối UBMTTQVN (Đợt 2)",
+        shortName: "Khối UBMTTQVN",
+        dot: "Đợt 2",
+        target: 11,
+        note: "Ủy ban Mặt trận Tổ quốc Việt Nam xã."
+      },
+      {
+        id: "hdnd",
+        name: "Khối HĐND (Đợt 1)",
+        shortName: "Khối HĐND",
+        dot: "Đợt 1",
+        target: 3,
+        note: "Hội đồng nhân dân xã."
+      }
+    ];
+
+    const DB_EVIDENCE_KEY = "lalay_kh129_evidence_db";
+    const DB_ROSTER_KEY = "lalay_kh129_roster_db";
+
+    function safeReadStorage(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    let evidenceDb = safeReadStorage(DB_EVIDENCE_KEY);
+    let rosterDb = safeReadStorage(DB_ROSTER_KEY);
+
+    let idbInstance = null;
+    function initIndexedDB() {
+      try {
+        if (!window.indexedDB) return;
+        const req = indexedDB.open("LaLayHocTapDB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("evidences")) {
+            db.createObjectStore("evidences", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = (e) => {
+          idbInstance = e.target.result;
+          syncToIndexedDB();
+        };
+      } catch (e) {}
+    }
+
+    function syncToIndexedDB() {
+      try {
+        if (!idbInstance) return;
+        const tx = idbInstance.transaction("evidences", "readwrite");
+        const store = tx.objectStore("evidences");
+        store.clear();
+        evidenceDb.forEach((item) => store.put(item));
+      } catch (e) {}
+    }
+
+    function saveDb() {
+      try {
+        localStorage.setItem(DB_EVIDENCE_KEY, JSON.stringify(evidenceDb));
+        localStorage.setItem(DB_ROSTER_KEY, JSON.stringify(rosterDb));
+      } catch (e) {}
+      syncToIndexedDB();
+    }
+
+    function normalizeStr(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .trim();
+    }
+
+    function mapBlockFromText(raw) {
+      const s = normalizeStr(raw);
+      if (
+        s.includes("dang") ||
+        s.includes("ban xay dung") ||
+        s.includes("uy ban kiem tra") ||
+        s.includes("van phong dang uy") ||
+        s.includes("dot 3")
+      ) {
+        return "dang";
+      }
+      if (s.includes("ubnd") || s.includes("uy ban nhan dan") || s.includes("dot 4")) {
+        return "ubnd";
+      }
+      if (s.includes("mttq") || s.includes("mat tran") || s.includes("dot 2")) {
+        return "ubmttqvn";
+      }
+      if (s.includes("hdnd") || s.includes("hoi dong nhan dan") || s.includes("dot 1")) {
+        return "hdnd";
+      }
+      return "";
+    }
+
+    const NON_NAME_KEYWORDS = [
+      "cong hoa", "xa hoi", "chu nghia", "viet nam", "doc lap", "tu do", "hanh phuc",
+      "giay chung nhan", "chung nhan", "binh dan", "hoc vu so", "quoc gia",
+      "hoan thanh", "khoa hoc", "chuong trinh", "bo cong an", "bo thong tin",
+      "tinh uy", "quang tri", "xa la lay", "uy ban", "nhan dan", "hoi dong",
+      "mat tran", "to quoc", "ban xay dung", "kiem tra", "van phong", "ngay cap",
+      "ma so", "so hieu", "can cuoc", "cccd", "chuc mung", "da hoan thanh"
+    ];
+
+    function isLikelyVietnamesePersonName(line) {
+      const cleaned = line.replace(/[^a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ\s]/g, " ").replace(/\s+/g, " ").trim();
+      const words = cleaned.split(" ").filter(Boolean);
+      if (words.length < 2 || words.length > 5) return false;
+      if (words.some((w) => w.length < 2 || w.length > 9)) return false;
+
+      const norm = normalizeStr(cleaned);
+      if (NON_NAME_KEYWORDS.some((kw) => norm.includes(kw))) return false;
+
+      const allUpper = cleaned === cleaned.toUpperCase();
+      const titleCase = words.every((w) => w[0] === w[0].toUpperCase());
+      return allUpper || titleCase;
+    }
+
+    function formatDisplayName(rawName) {
+      return rawName
+        .replace(/[^a-zA-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" ")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
+    }
+
+    function extractNameFromFileName(fileName) {
+      let base = fileName.replace(/\.[^/.]+$/, "");
+      base = base
+        .replace(/(dang|ubnd|ubmttqvn|mttq|hdnd|dot\s*\d+[a-z]?|chung\s*nhan|giay\s*chung\s*nhan|bdhvs|img|image|screenshot|zalo|scan|photo)/gi, " ")
+        .replace(/\d+/g, " ")
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!base || base.length < 4) return "";
+      return formatDisplayName(base);
+    }
+
+    function parseCertificateFields(ocrText, fileName) {
+      const text = (ocrText || "").replace(//g, "
+");
+      const combined = text + "
+" + fileName;
+
+      const cccdMatch =
+        combined.match(/(?:CCCD|Căn cước|CMND|Định danh)[^\d]{0,18}(\d{12})/i) ||
+        combined.match(/(\d{12})/);
+      const cccd = cccdMatch ? cccdMatch[1] : "";
+
+      const dateMatch =
+        combined.match(/(?:Ngày\s*cấp|Cấp\s*ngày|Ngày)[:\s]*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i) ||
+        combined.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/i) ||
+        combined.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]20\d{2})/);
+      let issueDate = "";
+      if (dateMatch) {
+        issueDate = dateMatch[3]
+          ? `${dateMatch[1].padStart(2, "0")}/${dateMatch[2].padStart(2, "0")}/${dateMatch[3]}`
+          : dateMatch[1];
+      }
+
+      let fullName = "";
+
+      if (rosterDb.length > 0 && text.trim()) {
+        const normFullText = normalizeStr(text);
+        const foundInText = rosterDb.find((r) => normFullText.includes(normalizeStr(r.ho_ten)));
+        if (foundInText) {
+          fullName = foundInText.ho_ten;
+        }
+      }
+
+      if (!fullName && text.trim()) {
+        const labelRegex =
+          /(?:Cấp\s*cho|Họ\s*và\s*tên|Họ\s*tên|Ông\s*\/\s*Bà|Ông|Bà|Học\s*viên|Chúc\s*mừng)[:\s
+]+([^
+]{4,50})/i;
+        const m = text.match(labelRegex);
+        if (m && m[1]) {
+          const candidate = m[1].split(/[•|·\-–,]/)[0].trim();
+          if (candidate.length >= 4 && !NON_NAME_KEYWORDS.some((k) => normalizeStr(candidate).includes(k))) {
+            fullName = formatDisplayName(candidate);
+          }
+        }
+      }
+
+      if (!fullName && text.trim()) {
+        const lines = text
+          .split("
+")
+          .map((l) => l.trim())
+          .filter((l) => l.length >= 4 && l.length <= 45);
+
+        for (let i = 0; i < lines.length; i++) {
+          if (isLikelyVietnamesePersonName(lines[i])) {
+            fullName = formatDisplayName(lines[i]);
+            break;
+          }
+        }
+      }
+
+      if (!fullName) {
+        fullName = extractNameFromFileName(fileName);
+      }
+
+      let matchedBlock = mapBlockFromText(combined);
+      let autoApproved = false;
+
+      if (rosterDb.length > 0 && fullName) {
+        const normName = normalizeStr(fullName);
+        const found = rosterDb.find(
+          (r) => normName.includes(normalizeStr(r.ho_ten)) || normalizeStr(r.ho_ten).includes(normName)
+        );
+        if (found) {
+          fullName = found.ho_ten;
+          matchedBlock = found.khoi;
+          autoApproved = true;
+        }
+      } else if (matchedBlock) {
+        autoApproved = true;
+      }
+
+      return {
+        fullName: fullName || "",
+        blockId: matchedBlock || "unassigned",
+        certCode: "",
+        issueDate: issueDate || "—",
+        cccd: cccd || "—",
+        rawOcrText: text.trim(),
+        status: autoApproved ? "approved" : "pending"
+      };
+    }
+
+    function preprocessImageForOcr(file) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const scale = img.width < 1400 ? 2 : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imgData.data;
+          for (let i = 0; i < data.length; i += 4) {
+            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            const contrast = Math.min(255, Math.max(0, (gray - 128) * 1.25 + 128));
+            data[i] = data[i + 1] = data[i + 2] = contrast;
+          }
+          ctx.putImageData(imgData, 0, 0);
+
+          const thumbCanvas = document.createElement("canvas");
+          const ratio = Math.min(120 / img.width, 120 / img.height, 1);
+          thumbCanvas.width = Math.max(40, img.width * ratio);
+          thumbCanvas.height = Math.max(40, img.height * ratio);
+          thumbCanvas.getContext("2d").drawImage(img, 0, 0, thumbCanvas.width, thumbCanvas.height);
+          const thumbDataUrl = thumbCanvas.toDataURL("image/jpeg", 0.7);
+
+          URL.revokeObjectURL(url);
+          resolve({ processedCanvas: canvas, thumbDataUrl });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve({ processedCanvas: file, thumbDataUrl: "" });
+        };
+        img.src = url;
+      });
+    }
+
+    async function extractPdfTextNative(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let rawLatin = "";
+      for (let i = 0; i < bytes.length; i++) {
+        rawLatin += String.fromCharCode(bytes[i]);
+      }
+      const extractedChunks = [];
+      if ("DecompressionStream" in window) {
+        const streamRegex = /stream[
+]+([\s\S]*?)[
+]+endstream/g;
+        let match;
+        while ((match = streamRegex.exec(rawLatin)) !== null) {
+          const streamStr = match[1];
+          const chunkBytes = new Uint8Array(streamStr.length);
+          for (let j = 0; j < streamStr.length; j++) {
+            chunkBytes[j] = streamStr.charCodeAt(j) & 0xff;
+          }
+          try {
+            const ds = new DecompressionStream("deflate");
+            const writer = ds.writable.getWriter();
+            writer.write(chunkBytes);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            const decoded = new TextDecoder("utf-8", { fatal: false }).decode(outBuf);
+            const textOps = decoded.match(/\(([^()\]*(?:\.[^()\]*)*)\)\s*Tj/g);
+            if (textOps) {
+              textOps.forEach((op) => extractedChunks.push(op.replace(/^\(|\)\s*Tj$/g, "")));
+            }
+          } catch (_) {}
+        }
+      }
+      const plainTj = rawLatin.match(/\(([^()\]{2,})\)\s*Tj/g);
+      if (plainTj) {
+        plainTj.forEach((op) => extractedChunks.push(op.replace(/^\(|\)\s*Tj$/g, "")));
+      }
+      return extractedChunks.join(" ");
+    }
+
+    async function extractTextFromPdf(file, onProgress) {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let combinedText = "";
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          combinedText += content.items.map((it) => it.str).join(" ") + "
+";
+        }
+
+        const page1 = await pdf.getPage(1);
+        const viewport = page1.getViewport({ scale: 2.0 });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page1.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.6);
+
+        if (combinedText.trim().length < 25 && window.Tesseract) {
+          if (onProgress) onProgress("PDF dạng ảnh quét — đang chạy OCR nhận diện chữ tiếng Việt...");
+          const ocrRes = await Tesseract.recognize(canvas, "vie+eng");
+          combinedText += "
+" + (ocrRes.data.text || "");
+        }
+        return { text: combinedText, thumbDataUrl };
+      } else {
+        const nativeText = await extractPdfTextNative(file);
+        return { text: nativeText, thumbDataUrl: "" };
+      }
+    }
+
+    async function extractTextFromImage(file, onProgress) {
+      const { processedCanvas, thumbDataUrl } = await preprocessImageForOcr(file);
+      let ocrText = "";
+
+      if (window.Tesseract) {
+        try {
+          const res = await Tesseract.recognize(processedCanvas, "vie+eng", {
+            logger: (m) => {
+              if (m.status === "recognizing text" && onProgress) {
+                const pct = Math.round((m.progress || 0) * 100);
+                onProgress(`Đang quét OCR nhận diện Họ tên trên ảnh: ${pct}%...`);
+              }
+            }
+          });
+          ocrText = res.data.text || "";
+        } catch (err) {
+          console.warn("Lỗi Tesseract OCR:", err);
+        }
+      }
+
+      if (!ocrText.trim() && "TextDetector" in window) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new TextDetector();
+          const blocks = await detector.detect(bitmap);
+          ocrText = blocks.map((b) => b.rawValue).join("
+");
+        } catch (_) {}
+      }
+
+      return { text: ocrText, thumbDataUrl };
+    }
+
+    async function handleUploadedFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const statusText = document.getElementById("fileStatusText");
+      const progressBox = document.getElementById("ocrProgressBox");
+      const progressText = document.getElementById("ocrProgressText");
+
+      statusText.textContent = `Đã chọn ${files.length} tệp minh chứng`;
+      progressBox.classList.remove("hidden");
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const prefix = `[Tệp ${i + 1}/${files.length}: ${file.name}]`;
+        progressText.textContent = `${prefix} Đang khởi tạo bộ đọc nhận diện Họ tên & Khối...`;
+
+        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+        let extracted = { text: "", thumbDataUrl: "" };
+
+        try {
+          if (isPdf) {
+            extracted = await extractTextFromPdf(file, (msg) => {
+              progressText.textContent = `${prefix} ${msg}`;
+            });
+          } else {
+            extracted = await extractTextFromImage(file, (msg) => {
+              progressText.textContent = `${prefix} ${msg}`;
+            });
+          }
+        } catch (err) {
+          console.warn("Lỗi đọc tệp:", err);
+        }
+
+        const parsed = parseCertificateFields(extracted.text, file.name);
+
+        evidenceDb.unshift({
+          id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          fileName: file.name,
+          thumbUrl: extracted.thumbDataUrl || "",
+          ...parsed,
+          createdAt: new Date().toLocaleString("vi-VN")
+        });
+
+        saveDb();
+        renderAll();
+      }
+
+      progressBox.classList.add("hidden");
+    }
+
+    function renderAll() {
+      const totalTarget = BLOCKS.reduce((sum, b) => sum + b.target, 0);
+      const approvedItems = evidenceDb.filter((item) => item.status === "approved");
+      const pendingItems = evidenceDb.filter((item) => item.status === "pending");
+
+      const approvedCount = Math.min(approvedItems.length, totalTarget);
+      const remainingCount = Math.max(totalTarget - approvedCount, 0);
+      const totalPercent = Math.round((approvedCount / totalTarget) * 100);
+
+      document.getElementById("statTotal").textContent = totalTarget;
+      document.getElementById("statApproved").textContent = approvedCount;
+      document.getElementById("statRemaining").textContent = remainingCount;
+      document.getElementById("statPercent").textContent = `${totalPercent}%`;
+      document.getElementById("statPending").textContent = pendingItems.length;
+
+      const blockCardsList = document.getElementById("blockCardsList");
+      const comparisonChart = document.getElementById("comparisonChart");
+      const comparisonTableBody = document.getElementById("comparisonTableBody");
+
+      blockCardsList.innerHTML = "";
+      comparisonChart.innerHTML = "";
+      comparisonTableBody.innerHTML = "";
+
+      BLOCKS.forEach((block) => {
+        const done = approvedItems.filter((item) => item.blockId === block.id).length;
+        const cappedDone = Math.min(done, block.target);
+        const left = Math.max(block.target - cappedDone, 0);
+        const pct = Math.round((cappedDone / block.target) * 100);
+
+        blockCardsList.innerHTML += `
+          <div class="block-item">
+            <div class="block-item-top">
+              <div>
+                <div class="block-name">${block.name}</div>
+                <div class="block-note">${block.note}</div>
+              </div>
+              <span class="block-stat-badge">${cappedDone}/${block.target} (${pct}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+
+        comparisonChart.innerHTML += `
+          <div class="chart-row">
+            <span class="chart-label">${block.shortName} (${block.dot})</span>
+            <div class="chart-bar-bg">
+              <div class="chart-bar-val" style="width: ${pct}%"></div>
+            </div>
+            <span class="chart-pct">${pct}%</span>
+          </div>
+        `;
+
+        comparisonTableBody.innerHTML += `
+          <tr>
+            <td><strong>${block.name}</strong></td>
+            <td>${block.target}</td>
+            <td>${cappedDone}</td>
+            <td>${left}</td>
+            <td><strong>${pct}%</strong></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("qTotalCount").textContent = evidenceDb.length;
+      document.getElementById("qApprovedCount").textContent = approvedItems.length;
+      document.getElementById("qPendingCount").textContent = pendingItems.length;
+
+      const tbody = document.getElementById("evidenceTableBody");
+      if (!evidenceDb.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Chưa có minh chứng trong cơ sở dữ liệu.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = evidenceDb
+        .map((item, idx) => {
+          const blockSelect = `
+            <select class="btn-xs" data-action="block" data-id="${item.id}">
+              <option value="unassigned" ${item.blockId === "unassigned" ? "selected" : ""}>-- Chọn khối --</option>
+              ${BLOCKS.map(
+                (b) => `<option value="${b.id}" ${item.blockId === b.id ? "selected" : ""}>${b.shortName} (${b.dot})</option>`
+              ).join("")}
+            </select>
+          `;
+
+          const statusBadge =
+            item.status === "approved"
+              ? `<span class="status-pill status-approved">Đã phê duyệt</span>`
+              : `<span class="status-pill status-pending">Chờ Admin duyệt</span>`;
+
+          const safeName = (item.fullName || "").replace(/"/g, "&quot;");
+          const safeCode = (item.certCode && item.certCode !== "—" ? item.certCode : "").replace(/"/g, "&quot;");
+          const thumbHtml = item.thumbUrl
+            ? `<img src="${item.thumbUrl}" class="thumb-preview" alt="Minh chứng" data-action="view-ocr" data-id="${item.id}" title="Bấm xem văn bản OCR đã đọc được" />`
+            : `<span style="font-size:20px;">📄</span>`;
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${thumbHtml}</td>
+              <td>
+                <input
+                  type="text"
+                  class="inline-edit-input"
+                  data-action="name"
+                  data-id="${item.id}"
+                  value="${safeName}"
+                  placeholder="Nhập họ tên cán bộ..."
+                />
+                <small style="color:#64748b; display:block; margin-top:3px;">Tệp: ${item.fileName}</small>
+                ${
+                  item.rawOcrText
+                    ? `<span class="ocr-raw-toggle" data-action="view-ocr" data-id="${item.id}">Xem chữ đã quét trên ảnh</span>`
+                    : ""
+                }
+              </td>
+              <td>${blockSelect}</td>
+              <td>
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                  <span>Mã CN:</span>
+                  <input
+                    type="text"
+                    class="inline-code-input"
+                    data-action="code"
+                    data-id="${item.id}"
+                    value="${safeCode}"
+                    placeholder="Tự nhập mã CN..."
+                  />
+                </div>
+                <small style="color:#64748b;">Ngày cấp: ${item.issueDate} · Số căn cước: ${item.cccd}</small>
+              </td>
+              <td>${statusBadge}</td>
+              <td>
+                <div class="action-btns">
+                  ${
+                    item.status !== "approved"
+                      ? `<button type="button" class="btn-xs btn-xs-approve" data-action="approve" data-id="${item.id}">Duyệt</button>`
+                      : ""
+                  }
+                  <button type="button" class="btn-xs btn-xs-del" data-action="delete" data-id="${item.id}">Xóa</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    const tbodyEl = document.getElementById("evidenceTableBody");
+    tbodyEl.addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.getAttribute("data-action");
+      const id = target.getAttribute("data-id");
+      const item = evidenceDb.find((x) => x.id === id);
+      if (!item) return;
+
+      if (action === "approve") {
+        if (item.blockId === "unassigned") {
+          alert("Vui lòng chọn Khối cho cán bộ trước khi phê duyệt!");
+          return;
+        }
+        item.status = "approved";
+        saveDb();
+        renderAll();
+      } else if (action === "delete") {
+        evidenceDb = evidenceDb.filter((x) => x.id !== id);
+        saveDb();
+        renderAll();
+      } else if (action === "view-ocr") {
+        alert("Nội dung chữ hệ thống đọc được từ giấy chứng nhận:
+
+" + (item.rawOcrText || "(Không có văn bản OCR)"));
+      }
+    });
+
+    tbodyEl.addEventListener("change", (e) => {
+      const target = e.target;
+      const action = target.getAttribute("data-action");
+      const id = target.getAttribute("data-id");
+      const item = evidenceDb.find((x) => x.id === id);
+      if (!item) return;
+
+      if (action === "block") {
+        item.blockId = target.value;
+        if (target.value !== "unassigned") {
+          item.status = "approved";
+        }
+        saveDb();
+        renderAll();
+      } else if (action === "name") {
+        item.fullName = target.value.trim();
+        if (rosterDb.length > 0 && item.fullName) {
+          const normName = normalizeStr(item.fullName);
+          const found = rosterDb.find(
+            (r) => normName.includes(normalizeStr(r.ho_ten)) || normalizeStr(r.ho_ten).includes(normName)
+          );
+          if (found) {
+            item.fullName = found.ho_ten;
+            item.blockId = found.khoi;
+            item.status = "approved";
+          }
+        }
+        saveDb();
+        renderAll();
+      } else if (action === "code") {
+        item.certCode = target.value.trim();
+        saveDb();
+      }
+    });
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    dropZone.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.add("drag-over");
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      dropZone.classList.add("drag-over");
+    });
+
+    dropZone.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove("drag-over");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleUploadedFiles(e.dataTransfer.files);
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleUploadedFiles(e.target.files);
+      }
+    });
+
+    document.getElementById("rosterCsvInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/?
+/).filter((l) => l.trim());
+      const parsedRoster = [];
+      for (let i = 1; i < lines.length; i++) {
+        const [ho_ten, khoi] = lines[i].split(",").map((s) => (s || "").trim());
+        const mapped = mapBlockFromText(khoi);
+        if (ho_ten && mapped) {
+          parsedRoster.push({ ho_ten, khoi: mapped });
+        }
+      }
+      if (parsedRoster.length > 0) {
+        rosterDb = parsedRoster;
+        saveDb();
+        document.getElementById("rosterInfoText").textContent =
+          `Đã nạp danh sách đối chiếu: ${rosterDb.length} cán bộ.`;
+      }
+    });
+
+    document.getElementById("manualForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById("mFullName").value.trim();
+      const blockId = document.getElementById("mBlock").value;
+      const certCode = document.getElementById("mCertCode").value.trim();
+      const issueDate = document.getElementById("mIssueDate").value.trim() || "—";
+      const cccd = document.getElementById("mCccd").value.trim() || "—";
+
+      evidenceDb.unshift({
+        id: Date.now() + "_manual",
+        fileName: "Nhập thủ công",
+        thumbUrl: "",
+        fullName,
+        blockId,
+        certCode,
+        issueDate,
+        cccd,
+        rawOcrText: "",
+        status: "approved",
+        createdAt: new Date().toLocaleString("vi-VN")
+      });
+      saveDb();
+      e.target.reset();
+      renderAll();
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const headers = [
+        "STT,Họ và tên cán bộ,Khối công tác,Đợt học tập,Mã chứng nhận,Ngày cấp,Số căn cước (CCCD),Trạng thái phê duyệt,Tên tệp minh chứng"
+      ];
+      const rows = evidenceDb.map((item, idx) => {
+        const b = BLOCKS.find((x) => x.id === item.blockId);
+        const st = item.status === "approved" ? "Đã phê duyệt hoàn thành" : "Chờ Admin duyệt";
+        const nameEsc = (item.fullName || "").replace(/"/g, '""');
+        const codeEsc = (item.certCode || "").replace(/"/g, '""');
+        const fileEsc = (item.fileName || "").replace(/"/g, '""');
+        return `${idx + 1},"${nameEsc}","${b ? b.shortName : "Chưa phân khối"}","${b ? b.dot : ""}","${codeEsc}","${item.issueDate || ""}","${item.cccd || ""}","${st}","${fileEsc}"`;
+      });
+
+      const blob = new Blob(["﻿" + headers.concat(rows).join("
+")], {
+        type: "text/csv;charset=utf-8;"
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "bao-cao-tien-do-hoc-tap-xa-la-lay.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    document.getElementById("btnResetDb").addEventListener("click", () => {
+      if (confirm("Xóa toàn bộ minh chứng trong cơ sở dữ liệu và đưa tiến độ về 0/59?")) {
+        evidenceDb = [];
+        saveDb();
+        document.getElementById("fileStatusText").textContent = "Không có tệp nào được chọn";
+        renderAll();
+      }
+    });
+
+    initIndexedDB();
+    if (rosterDb.length > 0) {
+      document.getElementById("rosterInfoText").textContent =
+        `Đã nạp danh sách đối chiếu: ${rosterDb.length} cán bộ.`;
+    }
+    renderAll();
+  </script>
+</body>
+</html>
