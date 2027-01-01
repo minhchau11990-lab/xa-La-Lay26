@@ -969,6 +969,38 @@
       return formatDisplayName(base);
     }
 
+    function findNameByAnchor(text) {
+      const lines = text.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
+      const clean = (raw) => {
+        const w = (raw || "").split(/sinh ngày|ngày sinh/i)[0].replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean);
+        while (w.length && w[0].length < 2) w.shift();
+        while (w.length && w[w.length - 1].length < 2) w.pop();
+        const ok = w.length >= 2 && w.length <= 6 && w.every((x) => x.length <= 7 && x[0] !== x[0].toLowerCase());
+        const bad = /chung|nhan|certif|completion|trung tam|dao tao|hoan|tham gia|quoc|truong dai|truong trung|tin hoc|giam doc|cong hoa|doc lap|chi$/;
+        return ok && !bad.test(normalizeStr(w.join(" "))) ? formatDisplayName(w.join(" ")) : "";
+      };
+      // 1) Tên đứng SAU nhãn (cùng dòng hoặc 2 dòng kế tiếp)
+      const after = /(?:c[ấa]p\s*cho|trao\s*(?:cho|t[ặa]ng)|h[ọo]\s*(?:và\s*)?t[êe]n|[đd][ồo]ng\s*ch[íi]|[ôo]ng\s*[\/|]\s*b[àa]|certify\s*that|ch[ứu]ng\s*nh[ậa]n\s*:)\s*[:.]?\s*(.*)$/iu;
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(after);
+        if (!m) continue;
+        for (const c of [m[1], lines[i + 1], lines[i + 2]]) {
+          const n = clean(c);
+          if (n) return n;
+        }
+      }
+      // 2) Tên đứng TRƯỚC dòng mốc
+      const before = /can cuoc|da tham gia|da hoan thanh|successfully|sinh ngay/;
+      for (let i = 0; i < lines.length; i++) {
+        if (!before.test(normalizeStr(lines[i]))) continue;
+        for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
+          const n = clean(lines[j]);
+          if (n) return n;
+        }
+      }
+      return "";
+    }
+
     function parseCertificateFields(ocrText, fileName) {
       const text = (ocrText || "").replace(/\r/g, "\n");
       const combined = text + "\n" + fileName;
@@ -979,10 +1011,11 @@
       const masked = combined.match(/(?<!\d)\d{8}\*{4}/);
       const cccd = cccdMatch ? cccdMatch[1] : masked ? masked[0] : "";
 
+      const dateText = combined.replace(/Sinh\s*ngày[^\n]*?\d{4}/gi, "");
       const dateMatch =
-        combined.match(/(?:Ngày\s*cấp|Cấp\s*ngày|Ngày)[:\s]*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i) ||
-        combined.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/i) ||
-        combined.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]20\d{2})\b/);
+        dateText.match(/(?:Ngày\s*cấp|Cấp\s*ngày|Ngày)[:\s]*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i) ||
+        dateText.match(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/i) ||
+        dateText.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]20\d{2})\b/);
       let issueDate = "";
       if (dateMatch) {
         issueDate = dateMatch[3]
@@ -1000,56 +1033,8 @@
         }
       }
 
-      // Ưu tiên: tên đứng sau "Đồng chí" hoặc "Ông/Bà" (cùng dòng hoặc dòng kế tiếp)
-      if (!fullName) {
-        const lines = text.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
-        const label = /(?:[đd][ồo]ng\s*ch[íi]|[ôo]ng\s*[\/|\\]\s*b[àa])\s*[:.]?\s*(.*)$/iu;
-        for (let i = 0; i < lines.length && !fullName; i++) {
-          const m = lines[i].match(label);
-          if (!m) continue;
-          for (const c of [m[1], lines[i + 1], lines[i + 2]]) {
-            const name = (c || "").replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean);
-            // bỏ ký tự rác 1 chữ cái ở hai đầu dòng do OCR
-            while (name.length && name[0].length < 2) name.shift();
-            while (name.length && name[name.length - 1].length < 2) name.pop();
-            if (name.length >= 2 && name.length <= 7) {
-              fullName = formatDisplayName(name.join(" "));
-              break;
-            }
-          }
-        }
-      }
-
-      // Dự phòng: tên nằm ngay phía trên dòng "Số căn cước"
-      if (!fullName) {
-        const lines = text.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
-        const at = lines.findIndex((l) => /can c[uv][o0]c|\d{8}\s*\*{3,}/.test(normalizeStr(l)));
-        for (let i = at - 1; i >= 0 && i >= at - 3 && !fullName; i--) {
-          const words = lines[i].replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1);
-          const c = words.join(" ");
-          if (words.length >= 2 && words.length <= 7 && !/dong chi|chung nhan|quoc gia|binh dan/.test(normalizeStr(c))) {
-            fullName = formatDisplayName(c);
-          }
-        }
-      }
-
-      if (!fullName && text.trim()) {
-        const lines = text
-          .split("\n")
-          .map((l) => l.trim())
-          .filter((l) => l.length >= 4 && l.length <= 45);
-
-        for (let i = 0; i < lines.length; i++) {
-          if (isLikelyVietnamesePersonName(lines[i])) {
-            fullName = formatDisplayName(lines[i]);
-            break;
-          }
-        }
-      }
-
-      if (!fullName) {
-        fullName = extractNameFromFileName(fileName);
-      }
+      // Chỉ lấy tên theo vị trí quen thuộc trên văn bằng, không đoán bừa (tránh lấy tên người ký)
+      if (!fullName) fullName = findNameByAnchor(text);
 
       let matchedBlock = mapBlockFromText(combined);
       let autoApproved = false;
@@ -1068,10 +1053,12 @@
         autoApproved = true;
       }
 
+      const codeMatch = text.normalize("NFC").match(/M[ãa]\s*(?:s[ốo]\s*)?ch[ứuư]ng\s*nh[ậâa]n\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9\-_.\/]{5,})/iu);
+
       return {
         fullName: fullName || "",
         blockId: matchedBlock || "unassigned",
-        certCode: "",
+        certCode: codeMatch ? codeMatch[1] : (text.match(/(?:cấp chứng chỉ|Số hiệu)\s*[:.]?\s*([A-Z][A-Z0-9\/ ]{4,}\d)/i) || [])[1] || "",
         issueDate: issueDate || "—",
         cccd: cccd || "—",
         rawOcrText: text.trim(),
@@ -1219,6 +1206,19 @@
         } catch (_) {}
       }
 
+      if (window.Tesseract) {
+        try {
+          const bmp = await createImageBitmap(file);
+          const c = document.createElement("canvas");
+          const w = bmp.width * 0.4, h = bmp.height * 0.18, k = Math.max(1, 2400 / w);
+          c.width = w * k;
+          c.height = h * k;
+          c.getContext("2d").drawImage(bmp, 0, bmp.height * 0.8, w, h, 0, 0, c.width, c.height);
+          const small = await Tesseract.recognize(c, "vie+eng");
+          ocrText += "\n" + (small.data.text || "");
+        } catch (_) {}
+      }
+
       return { text: ocrText, thumbDataUrl };
     }
 
@@ -1257,15 +1257,15 @@
         }
 
         const parsed = parseCertificateFields(extracted.text, file.name);
-        if (!extracted.text.trim()) {
-          alert("Chưa đọc được chữ trong tệp " + file.name + ".\nHãy tải index.html về máy, mở bằng Chrome/Edge (không dùng khung xem trước) và kiểm tra kết nối mạng.");
+        if (!parsed.fullName) {
+          const typed = (prompt("Không đọc được Họ và tên trong tệp " + file.name + " (thường do chữ viết tay).\nNhập đúng họ tên ghi trên giấy, Admin sẽ kiểm tra lại:") || "").trim();
+          if (typed.split(/\s+/).length < 2) continue;
+          parsed.fullName = typed;
+          parsed.status = "pending";
         }
 
         if (sender.role === "member") {
-          if (!parsed.fullName || !extracted.text.trim()) {
-            parsed.fullName = sender.name;
-            parsed.status = "pending";
-          } else if (nameKey(parsed.fullName) !== nameKey(sender.name)) {
+          if (nameKey(parsed.fullName) !== nameKey(sender.name)) {
             parsed.status = "pending";
           }
           if (parsed.blockId === "unassigned") parsed.blockId = sender.block;
