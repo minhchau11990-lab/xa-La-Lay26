@@ -781,9 +781,10 @@
       <select id="lRole"><option value="member">Thành viên gửi minh chứng</option><option value="admin">Admin</option></select>
       <input id="lName" placeholder="Họ và tên đầy đủ (có dấu)" autocomplete="name" />
       <select id="lBlock"></select>
-      <input id="lPin" type="password" placeholder="Mã PIN tự đặt (ít nhất 4 ký tự)" required minlength="4" />
+      <input id="lPin" type="password" placeholder="Mã PIN tự đặt (ít nhất 6 ký tự)" required minlength="6" />
+      <input id="lCode" placeholder="Mã đơn vị (chỉ cần khi đăng nhập lần đầu)" />
       <button class="btn btn-red" type="submit">Vào hệ thống</button>
-      <small>Thành viên đăng nhập lần đầu sẽ tạo mã PIN; lần sau dùng lại đúng mã đó.</small>
+      <small>Lần đầu: nhập Mã đơn vị và tự đặt PIN. Máy khác: dùng lại đúng họ tên, khối, PIN.</small>
     </form>
   </div>
   <div id="viewBox" class="overlay hidden">
@@ -794,6 +795,7 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script>
     // Chặn hành vi mở tab xem ảnh mới khi kéo thả trên toàn trang
     ["dragenter", "dragover", "dragleave", "drop"].forEach((evtName) => {
@@ -1291,7 +1293,6 @@
     }
 
     // ===== PHÂN QUYỀN (chỉ kiểm soát trên giao diện, xem lưu ý khi triển khai) =====
-    const ADMIN_PASSWORD = "LaLay@2026"; // đổi mật khẩu admin tại đây
     const ACCOUNT_KEY = "lalay_kh129_accounts";
     let user = null;
     try { user = JSON.parse(sessionStorage.getItem("lalay_user")); } catch (e) {}
@@ -1324,49 +1325,6 @@
       document.body.classList.toggle("member", !isAdmin());
       document.getElementById("userChip").textContent = !user ? "" : isAdmin() ? "Admin" : user.name;
       renderAll();
-    }
-
-    function setupAuth() {
-      const $ = (id) => document.getElementById(id);
-      $("lBlock").innerHTML = BLOCKS.map((b) => `<option value="${b.id}">${b.name}</option>`).join("");
-      $("lRole").addEventListener("change", () => {
-        const admin = $("lRole").value === "admin";
-        $("lName").classList.toggle("hidden", admin);
-        $("lBlock").classList.toggle("hidden", admin);
-        $("lPin").placeholder = admin ? "Mật khẩu Admin" : "Mã PIN tự đặt (ít nhất 4 ký tự)";
-      });
-      $("loginForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const pin = $("lPin").value;
-        if ($("lRole").value === "admin") {
-          if (pin !== ADMIN_PASSWORD) return alert("Sai mật khẩu Admin.");
-          user = { role: "admin", name: "Admin", key: "admin" };
-        } else {
-          const name = $("lName").value.trim().replace(/\s+/g, " ");
-          if (name.split(" ").length < 2) return alert("Vui lòng nhập đầy đủ họ và tên.");
-          const block = $("lBlock").value;
-          const key = nameKey(name) + "|" + block;
-          let accounts = {};
-          try { accounts = JSON.parse(localStorage.getItem(ACCOUNT_KEY)) || {}; } catch (err) {}
-          if (accounts[key] && accounts[key] !== pin) return alert("Sai mã PIN.");
-          accounts[key] = pin;
-          try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts)); } catch (err) {}
-          user = { role: "member", name, block, key };
-        }
-        try { sessionStorage.setItem("lalay_user", JSON.stringify(user)); } catch (err) {}
-        e.target.reset();
-        $("lRole").dispatchEvent(new Event("change"));
-        applyUser();
-      });
-      $("btnLogout").addEventListener("click", () => {
-        user = null;
-        try { sessionStorage.removeItem("lalay_user"); } catch (err) {}
-        applyUser();
-      });
-      $("btnCloseView").addEventListener("click", () => {
-        $("viewBox").classList.add("hidden");
-        $("viewBody").innerHTML = "";
-      });
     }
 
     function renderAll() {
@@ -1463,7 +1421,6 @@
           const safeName = (item.fullName || "").replace(/"/g, "&quot;");
           const safeCode = (item.certCode && item.certCode !== "—" ? item.certCode : "").replace(/"/g, "&quot;");
           const ro = isAdmin() ? "" : "disabled";
-          const canSee = isAdmin() || isOwner(item);
           const thumbHtml = item.thumbUrl
             ? `<img src="${item.thumbUrl}" class="thumb-preview" alt="Minh chứng" data-action="view-doc" data-id="${item.id}" title="Xem tài liệu" />`
             : `<span style="font-size:20px;">📄</span>`;
@@ -1483,7 +1440,7 @@
                 />
                 <small style="color:#64748b; display:block; margin-top:3px;">Tệp: ${esc(item.fileName)}<br>Người gửi: <strong>${esc(item.senderName || "Không rõ")}</strong>${item.senderName && item.ownerKey !== "admin" && nameKey(item.senderName) !== nameKey(item.fullName) ? " (khác tên trên minh chứng)" : ""}</small>
                 ${
-                  item.rawOcrText && canSee
+                  item.rawOcrText
                     ? `<span class="ocr-raw-toggle" data-action="view-ocr" data-id="${item.id}">Xem chữ đã quét trên ảnh</span>`
                     : ""
                 }
@@ -1501,7 +1458,7 @@
                     placeholder="Tự nhập mã CN..."
                   />
                 </div>
-                <small style="color:#64748b;">Ngày cấp: ${esc(item.issueDate)} · Số căn cước: ${canSee ? esc(item.cccd) : "•••"}</small>
+                <small style="color:#64748b;">Ngày cấp: ${esc(item.issueDate)} · Số căn cước: ${esc(item.cccd)}</small>
               </td>
               <td>${statusBadge}</td>
               <td>
@@ -1532,7 +1489,6 @@
       if (action === "view-doc") return viewDocument(item);
       if (action === "approve" && !isAdmin()) return;
       if (action === "delete" && !(isAdmin() || isOwner(item))) return;
-      if (action === "view-ocr" && !(isAdmin() || isOwner(item))) return;
 
       if (action === "approve") {
         if (item.blockId === "unassigned") {
@@ -1722,6 +1678,136 @@
       document.getElementById("rosterInfoText").textContent =
         `Đã nạp danh sách đối chiếu: ${rosterDb.length} cán bộ.`;
     }
+    // ===== LƯU CHUNG TRÊN SUPABASE =====
+    const sb = window.supabase.createClient("https://khknoyqaabantjaszmdl.supabase.co", "sb_publishable_ozXHgmfk5oXnBXQoiTYLzA_qbeRPxKk");
+    const DOMAIN = "@lalay-kh129.vn";
+    const remote = new Map(), pending = new Map();
+    let chain = Promise.resolve(), busy = 0, rosterSaved = "[]";
+    const maskId = (v) => String(v || "").replace(/(\d{8})\d{4}(?!\d)/g, "$1****");
+    const safe = (v) => typeof v === "string" ? v.replace(/[<>"'`]/g, "") : v;
+    const clean = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, safe(v)]));
+    const path = (item) => item.ownerKey + "/" + item.id;
+
+    syncToIndexedDB = () => {};
+    idbInstance = true;
+    fileStore = () => ({ put: (file, id) => pending.set(id, file), delete() {}, clear() {} });
+    evidenceDb = [];
+    rosterDb = [];
+    user = null;
+
+    async function loadCloud() {
+      if (!user || busy) return;
+      const [e, r] = await Promise.all([
+        sb.from("evidences").select("*").order("created_at", { ascending: false }),
+        sb.from("roster").select("data").maybeSingle(),
+      ]);
+      if (e.error) return alert("Không tải được dữ liệu: " + e.error.message);
+      if (busy) return;
+      evidenceDb = e.data.map((row) => ({ ...clean(row.data), id: safe(row.id), ownerKey: row.owner }));
+      remote.clear();
+      evidenceDb.forEach((x) => remote.set(x.id, { json: JSON.stringify(x), file: path(x) }));
+      rosterDb = ((r.data && r.data.data) || []).map(clean);
+      rosterSaved = JSON.stringify(rosterDb);
+      renderAll();
+    }
+
+    const must = (res) => { if (res.error) throw res.error; };
+
+    async function push() {
+      for (const item of evidenceDb) {
+        item.cccd = maskId(item.cccd);
+        item.rawOcrText = maskId(item.rawOcrText);
+        const old = remote.get(item.id);
+        if (!old) {
+          item.ownerKey = user.key;
+          const file = pending.get(item.id);
+          if (file) must(await sb.storage.from("minhchung").upload(path(item), file, { contentType: file.type }));
+          must(await sb.from("evidences").insert({ id: item.id, data: item }));
+        } else if (isAdmin() && old.json !== JSON.stringify(item)) {
+          must(await sb.from("evidences").update({ data: item }).eq("id", item.id));
+        } else continue;
+        pending.delete(item.id);
+        remote.set(item.id, { json: JSON.stringify(item), file: path(item) });
+      }
+      const ids = new Set(evidenceDb.map((x) => x.id));
+      for (const [id, old] of [...remote]) {
+        if (ids.has(id)) continue;
+        must(await sb.storage.from("minhchung").remove([old.file]));
+        must(await sb.from("evidences").delete().eq("id", id));
+        remote.delete(id);
+      }
+      if (isAdmin() && rosterSaved !== JSON.stringify(rosterDb)) {
+        must(await sb.from("roster").upsert({ id: 1, data: rosterDb }));
+        rosterSaved = JSON.stringify(rosterDb);
+      }
+    }
+
+    saveDb = () => {
+      busy++;
+      chain = chain.then(push)
+        .catch((err) => alert("Chưa lưu được lên máy chủ: " + err.message))
+        .finally(() => { busy--; });
+    };
+
+    viewDocument = async (item) => {
+      const { data } = await sb.storage.from("minhchung").createSignedUrl(path(item), 300);
+      const body = document.getElementById("viewBody");
+      if (!data) body.innerHTML = "<p>Không có tệp gốc của minh chứng này.</p>";
+      else body.innerHTML = /\.pdf$/i.test(item.fileName)
+        ? `<iframe src="${data.signedUrl}"></iframe>` : `<img src="${data.signedUrl}" alt="Minh chứng">`;
+      document.getElementById("viewBox").classList.remove("hidden");
+    };
+
+    async function useSession(session) {
+      if (!session) { user = null; evidenceDb = []; remote.clear(); return applyUser(); }
+      const admin = (await sb.rpc("is_admin")).data === true;
+      const meta = session.user.user_metadata || {};
+      user = { role: admin ? "admin" : "member", name: admin ? "Admin" : safe(meta.name), block: meta.block, key: session.user.id };
+      applyUser();
+      await loadCloud();
+    }
+
+    setupAuth = () => {
+      const $ = (id) => document.getElementById(id);
+      $("lBlock").innerHTML = BLOCKS.map((b) => `<option value="${b.id}">${b.name}</option>`).join("");
+      $("lRole").addEventListener("change", () => {
+        const admin = $("lRole").value === "admin";
+        ["lName", "lBlock", "lCode"].forEach((id) => $(id).classList.toggle("hidden", admin));
+        $("lPin").placeholder = admin ? "Mật khẩu Admin" : "Mã PIN tự đặt (ít nhất 6 ký tự)";
+      });
+      $("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const admin = $("lRole").value === "admin";
+        const name = $("lName").value.trim().replace(/\s+/g, " "), block = $("lBlock").value;
+        if (!admin && name.split(" ").length < 2) return alert("Vui lòng nhập đầy đủ họ và tên.");
+        const slug = encodeURIComponent(nameKey(name)).replace(/%/g, "").toLowerCase();
+        // mã băm ngắn để email hợp lệ dù tên dài
+        let h = 0n;
+        for (const c of slug) h = (h * 131n + BigInt(c.charCodeAt(0))) % (2n ** 128n);
+        const email = (admin ? "admin" : "tv" + h.toString(36) + "." + block) + DOMAIN;
+        const password = $("lPin").value;
+        let res = await sb.auth.signInWithPassword({ email, password });
+        const code = $("lCode").value.trim();
+        if (res.error && !admin && code) {
+          res = await sb.auth.signUp({ email, password, options: { data: { name, block, code } } });
+        }
+        if (res.error || !res.data.session) {
+          return alert("Không đăng nhập được. Kiểm tra họ tên, khối, PIN. Lần đầu cần nhập đúng Mã đơn vị.");
+        }
+        e.target.reset();
+        $("lRole").dispatchEvent(new Event("change"));
+        useSession(res.data.session);
+      });
+      $("btnLogout").addEventListener("click", async () => { await sb.auth.signOut(); useSession(null); });
+      $("btnCloseView").addEventListener("click", () => {
+        $("viewBox").classList.add("hidden");
+        $("viewBody").innerHTML = "";
+      });
+      sb.auth.getSession().then(({ data }) => useSession(data.session));
+      window.addEventListener("focus", loadCloud);
+      setInterval(() => { if (!/INPUT|SELECT/.test(document.activeElement.tagName)) loadCloud(); }, 30000);
+    };
+
     setupAuth();
     applyUser();
   </script>
